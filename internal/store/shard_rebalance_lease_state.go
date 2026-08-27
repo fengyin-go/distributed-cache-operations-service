@@ -30,7 +30,8 @@ func (s *ShardRebalanceLeaseLeaseState) Release(key string, token uint64) bool {
 	if _, ok := s.active[key]; !ok {
 		return false
 	}
-	s.active[key] = 0
+	// 彻底移除键，使重试时 Acquire 能重新获得租约；置零会留下残留键导致再次获取被拒。
+	delete(s.active, key)
 	return true
 }
 

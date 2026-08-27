@@ -19,9 +19,10 @@ func (f *ShardRebalanceLeaseFlow) Process(key string, fail bool) error {
 	if !ok {
 		return errors.New("lease busy")
 	}
+	// 无论本轮成功还是失败，都必须结束租约，否则旧状态会拒绝同一分片的再次均衡。
+	defer f.state.Release(key, token)
 	if fail {
 		return errors.New("operation failed")
 	}
-	defer f.state.Release(key, token)
 	return nil
 }
