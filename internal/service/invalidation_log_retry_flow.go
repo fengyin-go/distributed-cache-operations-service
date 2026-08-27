@@ -17,6 +17,10 @@ func (f *InvalidationLogRetryFlow) Execute() error {
 		if last == nil {
 			return nil
 		}
+		// 只重试临时错误；永久错误（如权限拒绝）保留类别并立即返回。
+		if !store.IsTemporaryError(last) {
+			return last
+		}
 	}
 	return last
 }
