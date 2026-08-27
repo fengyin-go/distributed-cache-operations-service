@@ -18,19 +18,20 @@ func (s *ExpiryCleanupLeaseLeaseState) Acquire(key string) (uint64, bool) {
 	if _, exists := s.active[key]; exists {
 		return 0, false
 	}
-	token := uint64(1)
-	s.active[key] = token
-	return token, true
+	s.next++
+	s.active[key] = s.next
+	return s.next, true
 }
 
 func (s *ExpiryCleanupLeaseLeaseState) Release(key string, token uint64) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	_ = token
-	if _, ok := s.active[key]; !ok {
+	// 只有持有当前 token 的调用者才能释放，避免迟到的 Release 覆盖新的租约。
+	current, ok := s.active[key]
+	if !ok || current != token {
 		return false
 	}
-	s.active[key] = 0
+	delete(s.active, key)
 	return true
 }
 
