@@ -30,7 +30,9 @@ func (s *NamespaceFlushLeaseLeaseState) Release(key string, token uint64) bool {
 	if _, ok := s.active[key]; !ok {
 		return false
 	}
-	s.active[key] = 0
+	// 必须删除键而不是置 0：Acquire 用 "key 是否存在" 判定占用，
+	// 仅置 0 会让键继续 "exists"，导致同一命名空间永远无法重新获取租约。
+	delete(s.active, key)
 	return true
 }
 
