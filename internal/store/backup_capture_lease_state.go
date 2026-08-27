@@ -18,19 +18,20 @@ func (s *BackupCaptureLeaseLeaseState) Acquire(key string) (uint64, bool) {
 	if _, exists := s.active[key]; exists {
 		return 0, false
 	}
-	token := uint64(1)
-	s.active[key] = token
-	return token, true
+	s.next++
+	s.active[key] = s.next
+	return s.next, true
 }
 
 func (s *BackupCaptureLeaseLeaseState) Release(key string, token uint64) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	_ = token
-	if _, ok := s.active[key]; !ok {
+	cur, ok := s.active[key]
+	if !ok || cur != token {
+		// key 不存在或 token 不匹配（已被新租约替换），不做任何改动。
 		return false
 	}
-	s.active[key] = 0
+	delete(s.active, key)
 	return true
 }
 

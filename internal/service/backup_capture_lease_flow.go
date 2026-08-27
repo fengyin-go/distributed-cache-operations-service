@@ -19,9 +19,10 @@ func (f *BackupCaptureLeaseFlow) Process(key string, fail bool) error {
 	if !ok {
 		return errors.New("lease busy")
 	}
+	// 无论后续是否失败，拿到租约就必须释放占用标记，否则残留租约会挡住下次采集。
+	defer f.state.Release(key, token)
 	if fail {
 		return errors.New("operation failed")
 	}
-	defer f.state.Release(key, token)
 	return nil
 }
